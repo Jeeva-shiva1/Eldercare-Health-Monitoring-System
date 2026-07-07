@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Medicine | Eldercare+</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/features.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <header class="navbar">
+        <div class="logo">
+            <i class="fas fa-heart-pulse"></i> Eldercare+
+        </div>
+        <nav class="desktop-nav">
+            <a href="dashboard.html" class="nav-link elder-feature">Home</a>
+            <a href="family-dashboard.html" class="nav-link family-feature" style="display: none;">Monitor</a>
+            <a href="family-schedule.html" class="nav-link family-feature" style="display: none;">Schedule</a>
+            <a href="add-medicine.html" class="nav-link active">Add Medicine</a>
+            <a href="reports.html" class="nav-link">Reports</a>
+            <a href="sos.html" class="nav-link elder-feature">SOS</a>
+        </nav>
+        <button class="btn btn-outline" style="width: auto; padding: 0.5rem 1rem;"
+            onclick="navigateTo('dashboard.html')">
+            <i class="fas fa-arrow-left"></i>
+        </button>
+        <button class="btn-logout-desktop" onclick="logoutUser()" title="Logout">
+            <i class="fas fa-sign-out-alt"></i>
+        </button>
+    </header>
+
+    <main class="container" style="padding-bottom: 8rem;">
+        <h1>Add New Medicine</h1>
+        <p class="mb-2" style="color: var(--text-muted);">Fill in the details for your new reminder.</p>
+
+        <form id="add-med-form" onsubmit="handleFormSubmit(event)">
+            <div class="card">
+                <div class="form-group">
+                    <label for="med-name">Medicine Name</label>
+                    <input type="text" id="med-name" class="form-input" placeholder="e.g. Vitamin D3" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="med-dosage">Dosage</label>
+                    <input type="text" id="med-dosage" class="form-input" placeholder="e.g. 1 Tablet / 5ml" required>
+                </div>
+
+                <div class="grid" style="grid-template-columns: 1fr 1fr;">
+                    <div class="form-group">
+                        <label for="med-time">Time</label>
+                        <input type="time" id="med-time" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="med-freq">Frequency</label>
+                        <select id="med-freq" class="form-input" onchange="toggleDaySelector()">
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="needed">As needed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" id="day-selector-group" style="display: none;">
+                    <label for="med-day">Day of Week</label>
+                    <select id="med-day" class="form-input">
+                        <option value="0">Sunday</option>
+                        <option value="1">Monday</option>
+                        <option value="2">Tuesday</option>
+                        <option value="3">Wednesday</option>
+                        <option value="4">Thursday</option>
+                        <option value="5">Friday</option>
+                        <option value="6">Saturday</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Save Reminder
+            </button>
+        </form>
+    </main>
+
+    <!-- Persistent Mobile Navigation -->
+    <nav class="mobile-nav">
+        <!-- Elder Nav Items -->
+        <a href="dashboard.html" class="nav-item elder-feature">
+            <i class="fas fa-home"></i>
+            <span>Home</span>
+        </a>
+        <a href="add-medicine.html" class="nav-item elder-feature active">
+            <i class="fas fa-pills"></i>
+            <span>Add</span>
+        </a>
+        <a href="reports.html" class="nav-item elder-feature">
+            <i class="fas fa-file-medical"></i>
+            <span>Reports</span>
+        </a>
+        <a href="sos.html" class="nav-item elder-feature">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>SOS</span>
+        </a>
+        <a href="#" onclick="logoutUser()" class="nav-item elder-feature">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+
+        <!-- Family Nav Items -->
+        <a href="family-dashboard.html" class="nav-item family-feature" style="display: none;">
+            <i class="fas fa-eye"></i>
+            <span>Monitor</span>
+        </a>
+        <a href="family-schedule.html" class="nav-item family-feature" style="display: none;">
+            <i class="fas fa-calendar-day"></i>
+            <span>Schedule</span>
+        </a>
+        <a href="reports.html" class="nav-item family-feature" style="display: none;">
+            <i class="fas fa-history"></i>
+            <span>Log</span>
+        </a>
+        <a href="#" onclick="logoutUser()" class="nav-item family-feature" style="display: none;">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+    </nav>
+
+    <script src="js/auth.js"></script>
+    <script src="js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!isLoggedIn()) {
+                window.location.href = 'user-login.html';
+                return;
+            }
+        });
+
+        function toggleDaySelector() {
+            const freq = document.getElementById('med-freq').value;
+            const dayGroup = document.getElementById('day-selector-group');
+            dayGroup.style.display = (freq === 'weekly') ? 'block' : 'none';
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            if (!isLoggedIn()) {
+                alert("You must be logged in to add medicines.");
+                window.location.href = 'user-login.html';
+                return;
+            }
+
+            const freq = document.getElementById('med-freq').value;
+            const newMed = {
+                name: document.getElementById('med-name').value,
+                dosage: document.getElementById('med-dosage').value,
+                time: document.getElementById('med-time').value,
+                frequency: freq,
+                dayOfWeek: freq === 'weekly' ? parseInt(document.getElementById('med-day').value) : null
+            };
+
+            try {
+                await saveMedicine(newMed);
+                // Show a brief success state before redirecting
+                const btn = e.target.querySelector('button');
+                btn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+                btn.style.backgroundColor = 'var(--success-color)';
+
+                setTimeout(() => {
+                    navigateTo('dashboard.html');
+                }, 800);
+            } catch (error) {
+                console.error("Error saving medicine:", error);
+                alert("Error saving medicine: " + error.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

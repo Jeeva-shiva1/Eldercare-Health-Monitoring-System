@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardian Monitoring Dashboard | Eldercare+</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: var(--secondary-color);
+        }
+        .guardian-header {
+            background: linear-gradient(rgba(69, 123, 157, 0.1), transparent);
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            border: 1px solid rgba(69, 123, 157, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .guardian-header::after {
+            content: '\f3ed';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            right: -20px;
+            bottom: -20px;
+            font-size: 8rem;
+            opacity: 0.05;
+            color: var(--secondary-color);
+        }
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #ef4444;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .sos-status-card {
+            background: #fff;
+            border-left: 6px solid #ef4444;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar" style="border-bottom: 3px solid var(--secondary-color);">
+        <div class="logo" style="color: var(--secondary-color);">
+            <i class="fas fa-shield-heart"></i> Guardian Portal
+        </div>
+        <nav class="desktop-nav">
+            <a href="family-dashboard.html" class="nav-link active">Monitor</a>
+            <a href="family-schedule.html" class="nav-link">Schedule</a>
+            <a href="reports.html" class="nav-link">Reports</a>
+        </nav>
+        <div class="user-profile">
+            <span style="font-weight: 600; margin-right: 10px;">Monitor: <span class="user-name-display">User</span></span>
+            <i class="fas fa-users-cog fa-lg" style="color: var(--secondary-color);"></i>
+            <button class="btn-logout-desktop" onclick="logoutUser()" title="Logout">
+                <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="container animate-fade-up">
+        <div class="live-indicator">
+            <span class="live-dot"></span> Live Monitoring
+        </div>
+        <div class="guardian-header mb-2">
+            <h1 style="margin-bottom: 0.5rem; color: var(--secondary-color);"><span class="elder-name-display">Elder</span>'s Status</h1>
+            <p style="color: var(--text-muted); font-size: 1.1rem;">All systems active. Last activity: <strong>12 minutes ago</strong>.</p>
+        </div>
+
+        <!-- Last SOS Trigger -->
+        <h2 style="font-size: 1.4rem; margin-bottom: 1rem;">SOS Status</h2>
+        <div class="sos-status-card" id="sos-history-card">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <i class="fas fa-map-marker-alt" style="color: #ef4444; font-size: 1.5rem;"></i>
+                <div>
+                    <strong style="display: block;">Last SOS Triggered</strong>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);" id="last-sos-time">No recent emergencies.</p>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);" id="last-sos-loc"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Health Analytics Section -->
+        <h2 style="font-size: 1.4rem; margin-top: 2rem; margin-bottom: 1rem;">Health Analytics</h2>
+        <div class="card">
+            <h3 class="text-center mb-1">Weekly Adherence</h3>
+            <div style="height: 300px;">
+                <canvas id="adherenceChart"></canvas>
+            </div>
+        </div>
+
+        <div class="grid mt-2">
+            <div class="card text-center" style="border-top: 5px solid var(--secondary-color);">
+                <h2 id="total-meds">0</h2>
+                <p>Total Medicines</p>
+            </div>
+            <div class="card text-center" style="border-top: 5px solid #2a9d8f;">
+                <h2 id="ontime-rate">--</h2>
+                <p>On-Time Rate</p>
+            </div>
+        </div>
+
+        <div class="card mt-2">
+            <h3 class="mb-1" style="color: #ef4444;"><i class="fas fa-exclamation-circle"></i> Missed Log</h3>
+            <div id="missed-log" style="display: grid; gap: 1rem;">
+                <div class="card text-center" style="background: var(--bg-color); padding: 1rem; color: var(--text-muted);">
+                    <p>No missed doses detected yet.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Persistent Mobile Navigation -->
+    <nav class="mobile-nav">
+        <a href="family-dashboard.html" class="nav-item active" style="color: var(--secondary-color);">
+            <i class="fas fa-eye"></i>
+            <span>Monitor</span>
+        </a>
+        <a href="family-schedule.html" class="nav-item">
+            <i class="fas fa-calendar-day"></i>
+            <span>Schedule</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+            <i class="fas fa-history"></i>
+            <span>Log</span>
+        </a>
+        <a href="#" onclick="logoutUser()" class="nav-item">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+    </nav>
+
+    <script src="js/auth.js"></script>
+    <script src="js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!isLoggedIn()) {
+                window.location.href = 'user-login.html';
+                return;
+            }
+            if (getUserRole() === 'elder') {
+                window.location.href = 'dashboard.html';
+                return;
+            }
+            renderGuardianDashboard();
+        });
+
+        async function renderGuardianDashboard() {
+            const medicines = await getMedicines();
+            renderAnalytics(medicines);
+            
+            const sosEvents = await getSOSEvents();
+            if (sosEvents && sosEvents.length > 0) {
+                const lastSos = sosEvents[0];
+                const timeEl = document.getElementById("last-sos-time");
+                const locEl = document.getElementById("last-sos-loc");
+                
+                const timeString = new Date(lastSos.createdAt).toLocaleString();
+                if (timeEl) timeEl.innerHTML = `<span style="color:red; font-weight:bold;">${timeString}</span>`;
+                if (locEl) locEl.innerText = `Location: ${lastSos.location.lat}, ${lastSos.location.lng}`;
+            }
+        }
+
+        function renderAnalytics(medicines) {
+            document.getElementById('total-meds').innerText = medicines.length;
+
+            const taken = medicines.filter(m => m.status === 'taken').length;
+            const missed = medicines.filter(m => m.status === 'missed').length;
+            const pending = medicines.filter(m => m.status === 'pending').length;
+            const total = medicines.length;
+            const onTimeRate = total > 0 ? Math.round((taken / total) * 100) : 0;
+            document.getElementById('ontime-rate').innerText = onTimeRate + '%';
+
+            initializeChart({ taken, missed, pending });
+            renderMissedLog(medicines);
+        }
+
+        function initializeChart(stats) {
+            const ctx = document.getElementById('adherenceChart').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Taken', 'Missed', 'Pending'],
+                    datasets: [
+                        {
+                            label: 'Medicine Status',
+                            data: [stats.taken, stats.missed, stats.pending],
+                            backgroundColor: ['#2a9d8f', '#e63946', '#f4a261'],
+                            borderRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.label}: ${context.parsed.y}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { display: false }, ticks: { precision: 0 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderMissedLog(medicines) {
+            const missedLog = document.getElementById('missed-log');
+            const missedItems = medicines
+                .filter(m => m.status === 'missed')
+                .sort((a, b) => a.time.localeCompare(b.time));
+
+            if (missedItems.length === 0) {
+                missedLog.innerHTML = `<div class="card text-center" style="background: var(--bg-color); padding: 1rem; color: var(--text-muted);">
+                    <p>No missed doses detected yet.</p>
+                </div>`;
+                return;
+            }
+
+            missedLog.innerHTML = missedItems.slice(0, 5).map(m => `
+                <div style="border-left: 3px solid #ef4444; padding-left: 1rem;">
+                    <h4 style="margin-bottom: 0.2rem; font-size: 1.2rem;">${m.name} (${m.dosage})</h4>
+                    <p style="color: var(--text-muted); font-size: 1rem;">Missed at: ${m.time}</p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

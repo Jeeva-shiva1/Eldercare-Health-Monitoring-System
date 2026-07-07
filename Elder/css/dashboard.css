@@ -1,0 +1,44 @@
+.medicine-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border-bottom: 1px solid #f1f1f1;
+}
+
+.medicine-item:last-child { border-bottom: none; }
+.medicine-info { flex: 1; }
+.medicine-name { font-weight: 700; font-size: 1.5rem; } /* Increased */
+.medicine-meta { color: var(--text-muted); font-size: 1.1rem; } /* Increased */
+
+.status-badge {
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.status-taken { background: #d1fae5; color: #065f46; }
+.status-pending { background: #fef3c7; color: #92400e; }
+.status-missed { background: #fee2e2; color: #991b1b; }
+
+.navbar {
+    background-color: var(--card-bg);
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.logo {
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}

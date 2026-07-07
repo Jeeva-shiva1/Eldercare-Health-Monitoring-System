@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elder Portal Login | Eldercare+</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/auth.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .form-error { color: #ef4444; font-size: 0.85rem; margin-top: 0.25rem; display: none; }
+        .form-error.show { display: block; }
+        .form-input.error { border-color: #ef4444; }
+        .success-message { 
+            background: #dcfce7; 
+            color: #166534; 
+            padding: 1rem; 
+            border-radius: var(--border-radius);
+            margin-bottom: 1rem;
+            display: none;
+        }
+        .success-message.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container pb-2">
+        <div class="auth-wrapper">
+            <div id="authLogo" class="auth-logo-box" onclick="window.location.href='index.html'" style="cursor: pointer; background: var(--primary-color);">
+                <i id="authIcon" class="fas fa-heart-pulse"></i>
+            </div>
+            <h1 id="authTitle" class="auth-title">Elder Portal</h1>
+            <p id="authSubtitle" class="auth-subtitle">Welcome back! We're here to help you stay healthy and independent.</p>
+
+            <div class="auth-toggle-container">
+                <div class="auth-toggle-btn active">Log In</div>
+                <div class="auth-toggle-btn" id="signupToggle" onclick="window.location.href='register.html?role=elder'">Sign Up</div>
+            </div>
+
+            <div id="successMsg" class="success-message">
+                <i class="fas fa-check-circle"></i> Login successful! Redirecting...
+            </div>
+
+            <form id="loginForm" onsubmit="handleLogin(event)" style="width: 100%;">
+                <div class="form-group">
+                    <label id="emailLabel" class="role-selector-label" for="loginEmail">User Email</label>
+                    <input type="email" id="loginEmail" class="form-input" placeholder="john.elder@example.com" required>
+                    <div class="form-error" id="emailError"></div>
+                </div>
+                <div class="form-group">
+                    <label class="role-selector-label" for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="••••••••" required>
+                    <div class="form-error" id="passwordError"></div>
+                </div>
+                <button type="submit" id="submitBtn" class="btn btn-primary mt-1">
+                    <i class="fas fa-sign-in-alt" style="margin-right: 0.5rem;"></i> Enter Portal
+                </button>
+            </form>
+
+            <div class="mt-2 text-center">
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Are you a family member? 
+                    <a href="family-login.html" style="color: var(--primary-color); font-weight: 600;">Go to Family Guardian Login</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/script.js"></script>
+    <script>
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            // Clear previous errors
+            document.getElementById('emailError').classList.remove('show');
+            document.getElementById('passwordError').classList.remove('show');
+            document.getElementById('loginEmail').classList.remove('error');
+            document.getElementById('loginPassword').classList.remove('error');
+            
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            
+            let hasError = false;
+            
+            // Validate email
+            if (!email || !email.includes('@')) {
+                document.getElementById('emailError').textContent = 'Please enter a valid email address';
+                document.getElementById('emailError').classList.add('show');
+                document.getElementById('loginEmail').classList.add('error');
+                hasError = true;
+            }
+            
+            // Validate password
+            if (!password || password.length < 6) {
+                document.getElementById('passwordError').textContent = 'Password must be at least 6 characters';
+                document.getElementById('passwordError').classList.add('show');
+                document.getElementById('loginPassword').classList.add('error');
+                hasError = true;
+            }
+            
+            if (hasError) return;
+            
+            // Show loading state
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
+            submitBtn.disabled = true;
+            
+            // Attempt login
+            loginUser(email, password)
+                .then(data => {
+                    // Role Check: Only allow 'elder' on this page
+                    if (data.user.role !== 'elder') {
+                        // Logout the user immediately because they used the wrong login page
+                        logoutUser(); 
+                        document.getElementById('passwordError').textContent = 'This account is for the Guardian Portal. Please log in there.';
+                        document.getElementById('passwordError').classList.add('show');
+                        document.getElementById('loginPassword').classList.add('error');
+                        
+                        // Reset button
+                        submitBtn.innerHTML = originalText;
+                        submitBtn.disabled = false;
+                        return;
+                    }
+
+                    document.getElementById('successMsg').classList.add('show');
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 1000);
+                })
+                .catch(error => {
+                    console.error('Login failed:', error);
+                    document.getElementById('passwordError').textContent = 'Invalid email or password';
+                    document.getElementById('passwordError').classList.add('show');
+                    document.getElementById('loginPassword').classList.add('error');
+                    
+                    // Reset button
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Redirect if already logged in as the CORRECT role
+            if (isLoggedIn()) {
+                const userRole = sessionStorage.getItem('userRole');
+                if (userRole === 'elder') {
+                    window.location.href = 'dashboard.html';
+                } else {
+                    // Force logout if they are logged in as the wrong role (family)
+                    // so they can log in as an elder here.
+                    logoutUser();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

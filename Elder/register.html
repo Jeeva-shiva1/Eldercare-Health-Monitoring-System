@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up | Eldercare+</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/auth.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container pb-2">
+        <div class="auth-wrapper">
+            <div class="auth-logo-box" onclick="window.location.href='index.html'" style="cursor: pointer;">
+                <i class="fas fa-heart"></i>
+            </div>
+            <h1 class="auth-title">Eldercare+</h1>
+            <p class="auth-subtitle">Your family's health companion</p>
+
+            <div class="auth-toggle-container">
+                <div class="auth-toggle-btn" id="loginToggle" onclick="window.location.href='user-login.html'">Log In</div>
+                <div class="auth-toggle-btn active">Sign Up</div>
+            </div>
+
+            <div class="role-selector-label">Join Eldercare+ as a...</div>
+            <div class="role-selector">
+                <div class="role-option active" id="role-elder" onclick="selectRole('elder')">
+                    <i class="fas fa-heart-pulse"></i> Elder
+                </div>
+                <div class="role-option" id="role-family" onclick="selectRole('family')">
+                    <i class="fas fa-shield-heart"></i> Family
+                </div>
+            </div>
+
+            <form onsubmit="handleRegistration(event)" style="width: 100%;">
+                <div class="form-group">
+                    <input type="text" id="name" class="form-input" placeholder="Full Name" required>
+                </div>
+                <div class="form-group">
+                    <input type="email" id="email" class="form-input" placeholder="your.email@example.com" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="password" class="form-input" placeholder="Password (min 6 characters)" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="familyGroupName" class="form-input" placeholder="Smith Family" required>
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">Enter a name for your family group (e.g., 'Smith Family')</small>
+                </div>
+                <button type="submit" class="btn btn-primary mt-1" style="background-color: var(--primary-color);">
+                    <i class="fas fa-user-plus" style="margin-right: 0.5rem;"></i>Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/script.js"></script>
+    <script>
+        let selectedRole = 'elder';
+
+        function selectRole(role) {
+            selectedRole = role;
+            document.getElementById('role-elder').classList.remove('active');
+            document.getElementById('role-family').classList.remove('active');
+            document.getElementById('role-' + role).classList.add('active');
+            
+            // Update the Log In toggle link to match selected role
+            const loginToggle = document.getElementById('loginToggle');
+            if (role === 'elder') {
+                loginToggle.setAttribute('onclick', "window.location.href='user-login.html'");
+            } else {
+                loginToggle.setAttribute('onclick', "window.location.href='family-login.html'");
+            }
+        }
+
+        function handleRegistration(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const familyGroupName = document.getElementById('familyGroupName').value.trim();
+            
+            if (!name || !email || !password || !familyGroupName) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            if (password.length < 6) {
+                alert('Password must be at least 6 characters');
+                return;
+            }
+            
+            // Show loading state
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+            submitBtn.disabled = true;
+            
+            // Attempt registration
+            registerUser(name, email, password, selectedRole, familyGroupName)
+                .then(data => {
+                    alert('Registration successful! You can now log in.');
+                    // Redirect to appropriate login page
+                    if (selectedRole === 'elder') {
+                        window.location.href = 'user-login.html';
+                    } else {
+                        window.location.href = 'family-login.html';
+                    }
+                })
+                .catch(error => {
+                    console.error('Registration failed:', error);
+                    alert('Registration failed. Please try again.');
+                    
+                    // Reset button
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const role = urlParams.get('role');
+            
+            // Don't hide options, just pre-select
+            if (role === 'elder' || role === 'family') {
+                selectRole(role);
+            }
+        });
+    </script>
+</body>
+</html>

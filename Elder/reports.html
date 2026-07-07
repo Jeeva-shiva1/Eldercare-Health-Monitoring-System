@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Reports | Eldercare+</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/features.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo">
+            <i class="fas fa-heart-pulse"></i> Eldercare+
+        </div>
+        <nav class="desktop-nav">
+            <a href="dashboard.html" class="nav-link elder-feature">Home</a>
+            <a href="family-dashboard.html" class="nav-link family-feature" style="display: none;">Monitor</a>
+            <a href="family-schedule.html" class="nav-link family-feature" style="display: none;">Schedule</a>
+            <a href="add-medicine.html" class="nav-link elder-feature">Add Medicine</a>
+            <a href="reports.html" class="nav-link active">Reports</a>
+            <a href="sos.html" class="nav-link elder-feature">SOS</a>
+        </nav>
+        <button class="btn-logout-desktop" onclick="logoutUser()" title="Logout">
+            <i class="fas fa-sign-out-alt"></i>
+        </button>
+    </header>
+
+    <main class="container">
+        <h1>Health Insights</h1>
+        <p class="mb-2" style="color: var(--text-muted);">Visualize your medicine adherence and history.</p>
+
+        <!-- Guardian Dashboard Link -->
+        <div class="family-feature card mb-2 text-center" style="display: none; border-left: 5px solid var(--secondary-color); background: linear-gradient(to right, rgba(69, 123, 157, 0.1), transparent);">
+            <h3 style="margin-bottom: 0.5rem; color: var(--secondary-color);"><i class="fas fa-home"></i> View Live Overview</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">Check the live SOS status and today's schedule.</p>
+            <button class="btn btn-primary" onclick="window.location.href='family-dashboard.html'" style="background-color: var(--secondary-color); width: 100%;">Go to Dashboard</button>
+        </div>
+
+        <div class="card">
+            <h3 class="text-center mb-1">Weekly Adherence</h3>
+            <div style="height: 300px;">
+                <canvas id="adherenceChart"></canvas>
+            </div>
+        </div>
+
+        <div class="grid mt-2">
+            <div class="card text-center" style="border-top: 5px solid var(--primary-color);">
+                <h2 id="total-meds">0</h2>
+                <p>Total Medicines</p>
+            </div>
+            <div class="card text-center" style="border-top: 5px solid var(--success-color);">
+                <h2>98%</h2>
+                <p>On-Time Rate</p>
+            </div>
+        </div>
+
+        <div class="card mt-2">
+            <h3 class="mb-1" style="color: var(--sos-color);"><i class="fas fa-exclamation-circle"></i> Missed Log</h3>
+            <div id="missed-log" style="display: grid; gap: 1rem;">
+                <div class="card text-center" style="background: var(--bg-color); padding: 1rem; color: var(--text-muted);">
+                    <p>No missed doses detected yet.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Persistent Mobile Navigation -->
+    <nav class="mobile-nav">
+        <!-- Elder Nav Items -->
+        <a href="dashboard.html" class="nav-item elder-feature">
+            <i class="fas fa-home"></i>
+            <span>Home</span>
+        </a>
+        <a href="add-medicine.html" class="nav-item elder-feature">
+            <i class="fas fa-pills"></i>
+            <span>Add</span>
+        </a>
+        <a href="reports.html" class="nav-item elder-feature active">
+            <i class="fas fa-file-medical"></i>
+            <span>Reports</span>
+        </a>
+        <a href="sos.html" class="nav-item elder-feature">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>SOS</span>
+        </a>
+        <a href="#" onclick="logoutUser()" class="nav-item elder-feature">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+
+        <!-- Family Nav Items -->
+        <a href="family-dashboard.html" class="nav-item family-feature" style="display: none;">
+            <i class="fas fa-eye"></i>
+            <span>Monitor</span>
+        </a>
+        <a href="family-schedule.html" class="nav-item family-feature" style="display: none;">
+            <i class="fas fa-calendar-day"></i>
+            <span>Schedule</span>
+        </a>
+        <a href="reports.html" class="nav-item family-feature active" style="display: none;">
+            <i class="fas fa-history"></i>
+            <span>Log</span>
+        </a>
+        <a href="#" onclick="logoutUser()" class="nav-item family-feature" style="display: none;">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+    </nav>
+
+    <script src="js/auth.js"></script>
+    <script src="js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const medicines = await getMedicines();
+            document.getElementById('total-meds').innerText = medicines.length;
+
+            const taken = medicines.filter(m => m.status === 'taken').length;
+            const missed = medicines.filter(m => m.status === 'missed').length;
+            const pending = medicines.filter(m => m.status === 'pending').length;
+
+            initializeChart({ taken, missed, pending });
+            renderMissedLog(medicines);
+        });
+
+        function initializeChart(stats) {
+            const ctx = document.getElementById('adherenceChart').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Taken', 'Missed', 'Pending'],
+                    datasets: [
+                        {
+                            label: 'Medicine Status',
+                            data: [stats.taken, stats.missed, stats.pending],
+                            backgroundColor: ['#2a9d8f', '#e63946', '#f4a261'],
+                            borderRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.label}: ${context.parsed.y}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { display: false }, ticks: { precision: 0 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderMissedLog(medicines) {
+            const missedLog = document.getElementById('missed-log');
+            const missedItems = medicines
+                .filter(m => m.status === 'missed')
+                .sort((a, b) => a.time.localeCompare(b.time));
+
+            if (missedItems.length === 0) {
+                missedLog.innerHTML = `<div class="card text-center" style="background: var(--bg-color); padding: 1rem; color: var(--text-muted);">
+                    <p>No missed doses detected yet.</p>
+                </div>`;
+                return;
+            }
+
+            missedLog.innerHTML = missedItems.slice(0, 5).map(m => `
+                <div style="border-left: 3px solid var(--sos-color); padding-left: 1rem;">
+                    <h4 style="margin-bottom: 0.2rem; font-size: 1.2rem;">${m.name} (${m.dosage})</h4>
+                    <p style="color: var(--text-muted); font-size: 1rem;">Missed at: ${m.time}</p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

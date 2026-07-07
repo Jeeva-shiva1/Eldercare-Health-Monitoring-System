@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Today's Schedule | Guardian Portal</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: var(--secondary-color);
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar" style="border-bottom: 3px solid var(--secondary-color);">
+        <div class="logo" style="color: var(--secondary-color);">
+            <i class="fas fa-shield-heart"></i> Guardian Portal
+        </div>
+        <nav class="desktop-nav">
+            <a href="family-dashboard.html" class="nav-link">Monitor</a>
+            <a href="family-schedule.html" class="nav-link active">Schedule</a>
+            <a href="reports.html" class="nav-link">Reports</a>
+        </nav>
+        <div class="user-profile">
+            <span style="font-weight: 600; margin-right: 10px;">Monitor: <span class="user-name-display">User</span></span>
+            <i class="fas fa-users-cog fa-lg" style="color: var(--secondary-color);"></i>
+            <button class="btn-logout-desktop" onclick="logoutUser()" title="Logout">
+                <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="container animate-fade-up">
+        <div class="mb-2" style="background: linear-gradient(rgba(69, 123, 157, 0.1), transparent); padding: 2rem; border-radius: var(--border-radius); border: 1px solid rgba(69, 123, 157, 0.1);">
+            <h1 style="margin-bottom: 0.5rem; color: var(--secondary-color);">Today's Schedule</h1>
+            <p style="color: var(--text-muted); font-size: 1.1rem;"><span class="elder-name-display">Elder</span>'s prescribed medication plan for today.</p>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center;" class="mb-1">
+            <h2 style="font-size: 1.4rem;">Medication List</h2>
+            <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-primary" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="navigateTo('add-medicine.html')">
+                    <i class="fas fa-plus"></i> Add
+                </button>
+                <button class="btn btn-outline" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem; border-color: var(--secondary-color); color: var(--secondary-color);" onclick="location.reload()">Refresh Data</button>
+            </div>
+        </div>
+        
+        <div id="medicine-list">
+            <!-- Dynamically filled by JS -->
+            <div class="card text-center">
+                <p style="color: var(--text-muted);">Loading schedule...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Persistent Mobile Navigation -->
+    <nav class="mobile-nav">
+        <a href="family-dashboard.html" class="nav-item">
+            <i class="fas fa-eye"></i>
+            <span>Monitor</span>
+        </a>
+        <a href="family-schedule.html" class="nav-item active" style="color: var(--secondary-color);">
+            <i class="fas fa-calendar-day"></i>
+            <span>Schedule</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+            <i class="fas fa-history"></i>
+            <span>Log</span>
+        </a>
+        <a href="#" onclick="logoutUser()" class="nav-item">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+    </nav>
+
+    <script src="js/auth.js"></script>
+    <script src="js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', renderSchedule);
+
+        async function renderSchedule() {
+            const listContainer = document.getElementById('medicine-list');
+            listContainer.innerHTML = '<div class="card text-center"><p style="color: var(--text-muted);">Syncing with backend...</p></div>';
+            
+            try {
+                const medicines = await getMedicines();
+
+                if (medicines.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="card text-center animate-fade-up">
+                            <i class="fas fa-check-circle fa-3x mb-1" style="color: var(--secondary-color); opacity: 0.3;"></i>
+                            <p>No medicines currently active in the schedule.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                listContainer.innerHTML = medicines.map((m, index) => `
+                    <div class="card medicine-item animate-fade-up" style="animation-delay: ${index * 0.1}s; border-left: 4px solid ${m.status === 'taken' ? '#2a9d8f' : '#f4a261'};">
+                        <div class="medicine-info">
+                            <div class="medicine-name">${m.name}</div>
+                            <div class="medicine-meta">
+                                <i class="fas fa-clock"></i> ${m.time} | 
+                                <i class="fas fa-syringe"></i> ${m.dosage} | 
+                                <i class="fas fa-repeat"></i> ${m.frequency ? m.frequency.charAt(0).toUpperCase() + m.frequency.slice(1) : 'Daily'}
+                            </div>
+                        </div>
+                        <span class="status-badge ${m.status === 'taken' ? 'status-taken' : 'status-pending'}">
+                            ${m.status === 'taken' ? '✓ Taken' : 'Pending'}
+                        </span>
+                    </div>
+                `).join('');
+            } catch(e) {
+                listContainer.innerHTML = '<div class="card text-center"><p style="color:red;">Failed to connect to backend.</p></div>';
+            }
+        }
+    </script>
+</body>
+</html>
